@@ -2,7 +2,7 @@
   "name": "gladys-aftership",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "AfterShip integration for Gladys Assistant: track parcels from every carrier.",
   "type": "module",
   "main": "index.js",
   "scripts": {
