@@ -1,6 +1,6 @@
 {
   "name": "gladys-aftership",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "AfterShip integration for Gladys Assistant: track parcels from every carrier.",
   "type": "module",
