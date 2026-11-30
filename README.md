@@ -1,8 +1,10 @@
 # AfterShip
 
-Suivi multi-transporteurs
+Track parcels from all your carriers in [Gladys Assistant](https://gladysassistant.com) with [AfterShip](https://www.aftership.com): a counter of the shipments not delivered (and one per status), scene triggers when a shipment changes status or gets a new checkpoint, scene actions to add, remove or refresh shipments, and a dashboard widget listing the shipments on their way.
 
-_Intégration AfterShip pour Gladys Assistant._
+_Suivez les colis de tous vos transporteurs avec AfterShip dans Gladys._
+
+Requires an AfterShip account whose plan includes the Tracking API (Pro or higher). Cloud service: works worldwide.
 
 An external integration for [Gladys Assistant](https://gladysassistant.com), built with the official SDK [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js) (`^0.16.1`), from the [official JavaScript template](https://github.com/GladysAssistant/integration-template-js).
 

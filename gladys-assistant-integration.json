@@ -3,177 +3,942 @@
   "type": "device",
   "name": "AfterShip",
   "description": {
-    "en": "Suivi multi-transporteurs",
-    "fr": "Intégration AfterShip pour Gladys Assistant.",
-    "de": "AfterShip-Integration für Gladys Assistant.",
-    "es": "Integración de AfterShip para Gladys Assistant."
+    "en": "Track parcels from all your carriers with AfterShip: counters, scenes and a dashboard widget.",
+    "fr": "Suivez les colis de tous vos transporteurs avec AfterShip : compteurs, scènes et widget.",
+    "de": "Pakete aller Versanddienste mit AfterShip verfolgen: Zähler, Szenen und Dashboard-Widget.",
+    "es": "Siga los paquetes de todos sus transportistas con AfterShip: contadores, escenas y widget."
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/prohand/gladys-aftership:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-aftership/main/cover.png",
   "categories": ["services", "transport"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Getting started",
+        "fr": "Pour commencer",
+        "de": "Erste Schritte",
+        "es": "Primeros pasos"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "The integration reads the shipments of your AfterShip account. Create an API key in the AfterShip admin (Settings > API keys). The Tracking API needs a Pro plan or higher.",
+        "fr": "L'intégration lit les envois de votre compte AfterShip. Créez une clé d'API dans l'administration AfterShip (Settings > API keys). L'API Tracking demande un abonnement Pro ou supérieur.",
+        "de": "Die Integration liest die Sendungen Ihres AfterShip-Kontos. Erstellen Sie einen API-Schlüssel in der AfterShip-Verwaltung (Settings > API keys). Die Tracking-API erfordert mindestens den Pro-Tarif.",
+        "es": "La integración lee los envíos de su cuenta de AfterShip. Cree una clave de API en la administración de AfterShip (Settings > API keys). La API de Tracking requiere un plan Pro o superior."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://admin.aftership.com/settings/api-keys",
+          "label": {
+            "en": "AfterShip API keys",
+            "fr": "Clés d'API AfterShip",
+            "de": "AfterShip-API-Schlüssel",
+            "es": "Claves de API de AfterShip"
+          }
+        },
+        {
+          "url": "https://www.aftership.com/docs/tracking",
+          "label": {
+            "en": "Tracking API documentation",
+            "fr": "Documentation de l'API Tracking",
+            "de": "Dokumentation der Tracking-API",
+            "es": "Documentación de la API de Tracking"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "api_key",
+      "type": "secret",
+      "label": {
+        "en": "API key",
+        "fr": "Clé d'API",
+        "de": "API-Schlüssel",
+        "es": "Clave de API"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
       "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+        "en": "Key of your AfterShip account, with access to the Tracking API.",
+        "fr": "Clé de votre compte AfterShip, avec accès à l'API Tracking.",
+        "de": "Schlüssel Ihres AfterShip-Kontos mit Zugriff auf die Tracking-API.",
+        "es": "Clave de su cuenta de AfterShip, con acceso a la API de Tracking."
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "placeholder": {
+        "en": "Paste your API key",
+        "fr": "Collez votre clé d'API",
+        "de": "API-Schlüssel einfügen",
+        "es": "Pegue su clave de API"
+      },
+      "required": true
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often the shipments are read, in seconds (5 minutes to 1 hour).",
+        "fr": "Fréquence de lecture des envois, en secondes (de 5 minutes à 1 heure).",
+        "de": "Wie oft die Sendungen gelesen werden, in Sekunden (5 Minuten bis 1 Stunde).",
+        "es": "Frecuencia de lectura de los envíos, en segundos (de 5 minutos a 1 hora)."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
+      "default": 900,
+      "min": 300,
       "max": 3600
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
       "timeout_seconds": 30
     },
     {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
+      "key": "add_tracking",
+      "label": {
+        "en": "Track a shipment",
+        "fr": "Suivre un envoi",
+        "de": "Sendung verfolgen",
+        "es": "Seguir un envío"
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "key": "tracking_number",
+          "type": "string",
+          "label": {
+            "en": "Tracking number",
+            "fr": "Numéro de suivi",
+            "de": "Sendungsnummer",
+            "es": "Número de seguimiento"
+          },
+          "required": true,
+          "placeholder": {
+            "en": "e.g. 6A12345678901",
+            "fr": "ex. 6A12345678901",
+            "de": "z. B. 6A12345678901",
+            "es": "p. ej. 6A12345678901"
+          }
+        },
+        {
+          "key": "title",
+          "type": "string",
+          "label": {
+            "en": "Name",
+            "fr": "Nom",
+            "de": "Name",
+            "es": "Nombre"
+          },
+          "description": {
+            "en": "Shown instead of the tracking number.",
+            "fr": "Affiché à la place du numéro de suivi.",
+            "de": "Wird statt der Sendungsnummer angezeigt.",
+            "es": "Se muestra en lugar del número de seguimiento."
+          },
+          "placeholder": {
+            "en": "e.g. New laptop",
+            "fr": "ex. Nouvel ordinateur",
+            "de": "z. B. Neuer Laptop",
+            "es": "p. ej. Portátil nuevo"
+          }
+        },
+        {
+          "key": "slug",
+          "type": "string",
+          "label": {
+            "en": "Carrier code",
+            "fr": "Code du transporteur",
+            "de": "Code des Versanddienstes",
+            "es": "Código del transportista"
+          },
+          "description": {
+            "en": "AfterShip courier code. Leave empty to let AfterShip detect it.",
+            "fr": "Code transporteur AfterShip. Laisser vide pour qu'AfterShip le détecte.",
+            "de": "AfterShip-Code des Versanddienstes. Leer lassen, damit AfterShip ihn erkennt.",
+            "es": "Código de transportista de AfterShip. Déjelo vacío para que AfterShip lo detecte."
+          },
+          "placeholder": {
+            "en": "e.g. colissimo",
+            "fr": "ex. colissimo",
+            "de": "z. B. dhl-germany",
+            "es": "p. ej. correos-spain"
+          }
+        }
+      ]
+    },
+    {
+      "key": "remove_tracking",
+      "label": {
+        "en": "Stop tracking a shipment",
+        "fr": "Ne plus suivre un envoi",
+        "de": "Sendung nicht mehr verfolgen",
+        "es": "Dejar de seguir un envío"
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "tracking_number",
+          "type": "string",
+          "label": {
+            "en": "Tracking number",
+            "fr": "Numéro de suivi",
+            "de": "Sendungsnummer",
+            "es": "Número de seguimiento"
+          },
+          "required": true,
+          "placeholder": {
+            "en": "e.g. 6A12345678901",
+            "fr": "ex. 6A12345678901",
+            "de": "z. B. 6A12345678901",
+            "es": "p. ej. 6A12345678901"
+          }
+        },
+        {
+          "key": "slug",
+          "type": "string",
+          "label": {
+            "en": "Carrier code",
+            "fr": "Code du transporteur",
+            "de": "Code des Versanddienstes",
+            "es": "Código del transportista"
+          },
+          "description": {
+            "en": "Only needed when the same number exists with several carriers.",
+            "fr": "Utile seulement si le même numéro existe chez plusieurs transporteurs.",
+            "de": "Nur nötig, wenn dieselbe Nummer bei mehreren Versanddiensten existiert.",
+            "es": "Solo es necesario si el mismo número existe en varios transportistas."
+          },
+          "placeholder": {
+            "en": "e.g. colissimo",
+            "fr": "ex. colissimo",
+            "de": "z. B. dhl-germany",
+            "es": "p. ej. correos-spain"
+          }
         }
       ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "shipment_status_changed",
+      "label": {
+        "en": "Shipment status changed",
+        "fr": "Statut d'un envoi modifié",
+        "de": "Status einer Sendung geändert",
+        "es": "Estado de un envío cambiado"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A shipment moved to a new status: out for delivery, delivered, exception...",
+        "fr": "Un envoi passe à un nouveau statut : en livraison, livré, incident...",
+        "de": "Eine Sendung hat einen neuen Status: in Zustellung, zugestellt, Problem...",
+        "es": "Un envío pasa a un nuevo estado: en reparto, entregado, incidencia..."
       },
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "key": "status",
+          "type": "multi_select",
+          "label": {
+            "en": "Status",
+            "fr": "Statut",
+            "de": "Status",
+            "es": "Estado"
+          },
+          "options": [
+            {
+              "value": "pending",
+              "label": {
+                "en": "Pending",
+                "fr": "En attente",
+                "de": "Ausstehend",
+                "es": "Pendiente"
+              }
+            },
+            {
+              "value": "info_received",
+              "label": {
+                "en": "Info received",
+                "fr": "Info reçue",
+                "de": "Info erhalten",
+                "es": "Info recibida"
+              }
+            },
+            {
+              "value": "in_transit",
+              "label": {
+                "en": "In transit",
+                "fr": "En transit",
+                "de": "Unterwegs",
+                "es": "En tránsito"
+              }
+            },
+            {
+              "value": "out_for_delivery",
+              "label": {
+                "en": "Out for delivery",
+                "fr": "En livraison",
+                "de": "In Zustellung",
+                "es": "En reparto"
+              }
+            },
+            {
+              "value": "available_for_pickup",
+              "label": {
+                "en": "To pick up",
+                "fr": "À retirer",
+                "de": "Abholbereit",
+                "es": "Para recoger"
+              }
+            },
+            {
+              "value": "attempt_fail",
+              "label": {
+                "en": "Attempt failed",
+                "fr": "Échec livraison",
+                "de": "Fehlversuch",
+                "es": "Intento fallido"
+              }
+            },
+            {
+              "value": "exception",
+              "label": {
+                "en": "Exception",
+                "fr": "Incident",
+                "de": "Problem",
+                "es": "Incidencia"
+              }
+            },
+            {
+              "value": "expired",
+              "label": {
+                "en": "Expired",
+                "fr": "Expiré",
+                "de": "Abgelaufen",
+                "es": "Caducado"
+              }
+            },
+            {
+              "value": "delivered",
+              "label": {
+                "en": "Delivered",
+                "fr": "Livré",
+                "de": "Zugestellt",
+                "es": "Entregado"
+              }
+            }
+          ]
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "key": "tracking_number",
+          "type": "string",
+          "label": {
+            "en": "Tracking number",
+            "fr": "Numéro de suivi",
+            "de": "Sendungsnummer",
+            "es": "Número de seguimiento"
+          },
+          "description": {
+            "en": "Leave empty for every shipment.",
+            "fr": "Laisser vide pour tous les envois.",
+            "de": "Leer lassen für alle Sendungen.",
+            "es": "Déjelo vacío para todos los envíos."
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "title",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Shipment name",
+            "fr": "Nom de l'envoi",
+            "de": "Name der Sendung",
+            "es": "Nombre del envío"
+          }
+        },
+        {
+          "key": "tracking_number",
+          "type": "string",
+          "label": {
+            "en": "Tracking number",
+            "fr": "Numéro de suivi",
+            "de": "Sendungsnummer",
+            "es": "Número de seguimiento"
+          }
+        },
+        {
+          "key": "slug",
+          "type": "string",
+          "label": {
+            "en": "Carrier code",
+            "fr": "Code du transporteur",
+            "de": "Code des Versanddienstes",
+            "es": "Código del transportista"
+          }
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Status",
+            "fr": "Statut",
+            "de": "Status",
+            "es": "Estado"
+          }
+        },
+        {
+          "key": "status_label",
+          "type": "string",
+          "label": {
+            "en": "Status (text)",
+            "fr": "Statut (texte)",
+            "de": "Status (Text)",
+            "es": "Estado (texto)"
+          }
+        },
+        {
+          "key": "message",
+          "type": "string",
+          "label": {
+            "en": "Carrier message",
+            "fr": "Message du transporteur",
+            "de": "Meldung des Versanddienstes",
+            "es": "Mensaje del transportista"
+          }
+        },
+        {
+          "key": "expected_delivery",
+          "type": "string",
+          "label": {
+            "en": "Expected delivery",
+            "fr": "Livraison prévue",
+            "de": "Voraussichtliche Zustellung",
+            "es": "Entrega prevista"
+          }
+        },
+        {
+          "key": "link",
+          "type": "string",
+          "label": {
+            "en": "Tracking link",
+            "fr": "Lien de suivi",
+            "de": "Sendungsverfolgungslink",
+            "es": "Enlace de seguimiento"
+          }
+        },
+        {
+          "key": "previous_status",
+          "type": "string",
+          "label": {
+            "en": "Previous status",
+            "fr": "Statut précédent",
+            "de": "Vorheriger Status",
+            "es": "Estado anterior"
+          }
+        }
+      ]
+    },
+    {
+      "key": "shipment_checkpoint_added",
+      "label": {
+        "en": "New shipment update",
+        "fr": "Nouvelle étape d'un envoi",
+        "de": "Neuer Sendungsschritt",
+        "es": "Nueva etapa de un envío"
+      },
+      "description": {
+        "en": "The carrier recorded a new checkpoint for a shipment.",
+        "fr": "Le transporteur a enregistré une nouvelle étape pour un envoi.",
+        "de": "Der Versanddienst hat einen neuen Schritt für eine Sendung erfasst.",
+        "es": "El transportista registró una nueva etapa de un envío."
+      },
+      "fields": [
+        {
+          "key": "status",
+          "type": "multi_select",
+          "label": {
+            "en": "Status",
+            "fr": "Statut",
+            "de": "Status",
+            "es": "Estado"
+          },
+          "options": [
+            {
+              "value": "pending",
+              "label": {
+                "en": "Pending",
+                "fr": "En attente",
+                "de": "Ausstehend",
+                "es": "Pendiente"
+              }
+            },
+            {
+              "value": "info_received",
+              "label": {
+                "en": "Info received",
+                "fr": "Info reçue",
+                "de": "Info erhalten",
+                "es": "Info recibida"
+              }
+            },
+            {
+              "value": "in_transit",
+              "label": {
+                "en": "In transit",
+                "fr": "En transit",
+                "de": "Unterwegs",
+                "es": "En tránsito"
+              }
+            },
+            {
+              "value": "out_for_delivery",
+              "label": {
+                "en": "Out for delivery",
+                "fr": "En livraison",
+                "de": "In Zustellung",
+                "es": "En reparto"
+              }
+            },
+            {
+              "value": "available_for_pickup",
+              "label": {
+                "en": "To pick up",
+                "fr": "À retirer",
+                "de": "Abholbereit",
+                "es": "Para recoger"
+              }
+            },
+            {
+              "value": "attempt_fail",
+              "label": {
+                "en": "Attempt failed",
+                "fr": "Échec livraison",
+                "de": "Fehlversuch",
+                "es": "Intento fallido"
+              }
+            },
+            {
+              "value": "exception",
+              "label": {
+                "en": "Exception",
+                "fr": "Incident",
+                "de": "Problem",
+                "es": "Incidencia"
+              }
+            },
+            {
+              "value": "expired",
+              "label": {
+                "en": "Expired",
+                "fr": "Expiré",
+                "de": "Abgelaufen",
+                "es": "Caducado"
+              }
+            },
+            {
+              "value": "delivered",
+              "label": {
+                "en": "Delivered",
+                "fr": "Livré",
+                "de": "Zugestellt",
+                "es": "Entregado"
+              }
+            }
+          ]
+        },
+        {
+          "key": "tracking_number",
+          "type": "string",
+          "label": {
+            "en": "Tracking number",
+            "fr": "Numéro de suivi",
+            "de": "Sendungsnummer",
+            "es": "Número de seguimiento"
+          },
+          "description": {
+            "en": "Leave empty for every shipment.",
+            "fr": "Laisser vide pour tous les envois.",
+            "de": "Leer lassen für alle Sendungen.",
+            "es": "Déjelo vacío para todos los envíos."
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "title",
+          "type": "string",
+          "label": {
+            "en": "Shipment name",
+            "fr": "Nom de l'envoi",
+            "de": "Name der Sendung",
+            "es": "Nombre del envío"
+          }
+        },
+        {
+          "key": "tracking_number",
+          "type": "string",
+          "label": {
+            "en": "Tracking number",
+            "fr": "Numéro de suivi",
+            "de": "Sendungsnummer",
+            "es": "Número de seguimiento"
+          }
+        },
+        {
+          "key": "slug",
+          "type": "string",
+          "label": {
+            "en": "Carrier code",
+            "fr": "Code du transporteur",
+            "de": "Code des Versanddienstes",
+            "es": "Código del transportista"
+          }
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Status",
+            "fr": "Statut",
+            "de": "Status",
+            "es": "Estado"
+          }
+        },
+        {
+          "key": "status_label",
+          "type": "string",
+          "label": {
+            "en": "Status (text)",
+            "fr": "Statut (texte)",
+            "de": "Status (Text)",
+            "es": "Estado (texto)"
+          }
+        },
+        {
+          "key": "message",
+          "type": "string",
+          "label": {
+            "en": "Carrier message",
+            "fr": "Message du transporteur",
+            "de": "Meldung des Versanddienstes",
+            "es": "Mensaje del transportista"
+          }
+        },
+        {
+          "key": "expected_delivery",
+          "type": "string",
+          "label": {
+            "en": "Expected delivery",
+            "fr": "Livraison prévue",
+            "de": "Voraussichtliche Zustellung",
+            "es": "Entrega prevista"
+          }
+        },
+        {
+          "key": "link",
+          "type": "string",
+          "label": {
+            "en": "Tracking link",
+            "fr": "Lien de suivi",
+            "de": "Sendungsverfolgungslink",
+            "es": "Enlace de seguimiento"
+          }
+        },
+        {
+          "key": "location",
+          "type": "string",
+          "label": {
+            "en": "Location",
+            "fr": "Lieu",
+            "de": "Ort",
+            "es": "Ubicación"
+          }
+        },
+        {
+          "key": "checkpoint_time",
+          "type": "string",
+          "label": {
+            "en": "Checkpoint time",
+            "fr": "Heure de l'étape",
+            "de": "Zeitpunkt des Schritts",
+            "es": "Hora de la etapa"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "add_tracking",
+      "label": {
+        "en": "Track a shipment",
+        "fr": "Suivre un envoi",
+        "de": "Sendung verfolgen",
+        "es": "Seguir un envío"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Add a tracking number to the AfterShip account.",
+        "fr": "Ajoute un numéro de suivi au compte AfterShip.",
+        "de": "Fügt dem AfterShip-Konto eine Sendungsnummer hinzu.",
+        "es": "Añade un número de seguimiento a la cuenta de AfterShip."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "key": "tracking_number",
+          "type": "string",
+          "label": {
+            "en": "Tracking number",
+            "fr": "Numéro de suivi",
+            "de": "Sendungsnummer",
+            "es": "Número de seguimiento"
+          },
+          "required": true,
+          "placeholder": {
+            "en": "e.g. 6A12345678901",
+            "fr": "ex. 6A12345678901",
+            "de": "z. B. 6A12345678901",
+            "es": "p. ej. 6A12345678901"
+          }
+        },
+        {
+          "key": "title",
+          "type": "string",
+          "label": {
+            "en": "Name",
+            "fr": "Nom",
+            "de": "Name",
+            "es": "Nombre"
+          },
+          "description": {
+            "en": "Shown instead of the tracking number.",
+            "fr": "Affiché à la place du numéro de suivi.",
+            "de": "Wird statt der Sendungsnummer angezeigt.",
+            "es": "Se muestra en lugar del número de seguimiento."
+          },
+          "placeholder": {
+            "en": "e.g. New laptop",
+            "fr": "ex. Nouvel ordinateur",
+            "de": "z. B. Neuer Laptop",
+            "es": "p. ej. Portátil nuevo"
+          }
+        },
+        {
+          "key": "slug",
+          "type": "string",
+          "label": {
+            "en": "Carrier code",
+            "fr": "Code du transporteur",
+            "de": "Code des Versanddienstes",
+            "es": "Código del transportista"
+          },
+          "description": {
+            "en": "AfterShip courier code. Leave empty to let AfterShip detect it.",
+            "fr": "Code transporteur AfterShip. Laisser vide pour qu'AfterShip le détecte.",
+            "de": "AfterShip-Code des Versanddienstes. Leer lassen, damit AfterShip ihn erkennt.",
+            "es": "Código de transportista de AfterShip. Déjelo vacío para que AfterShip lo detecte."
+          },
+          "placeholder": {
+            "en": "e.g. colissimo",
+            "fr": "ex. colissimo",
+            "de": "z. B. dhl-germany",
+            "es": "p. ej. correos-spain"
+          }
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "tracking_id",
+          "type": "string",
+          "label": {
+            "en": "AfterShip tracking id",
+            "fr": "Identifiant AfterShip",
+            "de": "AfterShip-Kennung",
+            "es": "Identificador de AfterShip"
+          }
+        },
+        {
+          "key": "slug",
+          "type": "string",
+          "label": {
+            "en": "Carrier code",
+            "fr": "Code du transporteur",
+            "de": "Code des Versanddienstes",
+            "es": "Código del transportista"
+          }
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Status",
+            "fr": "Statut",
+            "de": "Status",
+            "es": "Estado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "remove_tracking",
+      "label": {
+        "en": "Stop tracking a shipment",
+        "fr": "Ne plus suivre un envoi",
+        "de": "Sendung nicht mehr verfolgen",
+        "es": "Dejar de seguir un envío"
+      },
+      "description": {
+        "en": "Remove a tracking number from the AfterShip account.",
+        "fr": "Retire un numéro de suivi du compte AfterShip.",
+        "de": "Entfernt eine Sendungsnummer aus dem AfterShip-Konto.",
+        "es": "Elimina un número de seguimiento de la cuenta de AfterShip."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "tracking_number",
+          "type": "string",
+          "label": {
+            "en": "Tracking number",
+            "fr": "Numéro de suivi",
+            "de": "Sendungsnummer",
+            "es": "Número de seguimiento"
+          },
+          "required": true,
+          "placeholder": {
+            "en": "e.g. 6A12345678901",
+            "fr": "ex. 6A12345678901",
+            "de": "z. B. 6A12345678901",
+            "es": "p. ej. 6A12345678901"
+          }
+        },
+        {
+          "key": "slug",
+          "type": "string",
+          "label": {
+            "en": "Carrier code",
+            "fr": "Code du transporteur",
+            "de": "Code des Versanddienstes",
+            "es": "Código del transportista"
+          },
+          "description": {
+            "en": "Only needed when the same number exists with several carriers.",
+            "fr": "Utile seulement si le même numéro existe chez plusieurs transporteurs.",
+            "de": "Nur nötig, wenn dieselbe Nummer bei mehreren Versanddiensten existiert.",
+            "es": "Solo es necesario si el mismo número existe en varios transportistas."
+          },
+          "placeholder": {
+            "en": "e.g. colissimo",
+            "fr": "ex. colissimo",
+            "de": "z. B. dhl-germany",
+            "es": "p. ej. correos-spain"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "removed",
+          "type": "number",
+          "label": {
+            "en": "Shipments removed",
+            "fr": "Envois retirés",
+            "de": "Entfernte Sendungen",
+            "es": "Envíos eliminados"
+          }
+        }
+      ]
+    },
+    {
+      "key": "refresh_trackings",
+      "label": {
+        "en": "Refresh the shipments",
+        "fr": "Actualiser les envois",
+        "de": "Sendungen aktualisieren",
+        "es": "Actualizar los envíos"
+      },
+      "description": {
+        "en": "Read the AfterShip account now and return the counters.",
+        "fr": "Lit le compte AfterShip maintenant et renvoie les compteurs.",
+        "de": "Liest das AfterShip-Konto sofort und gibt die Zähler zurück.",
+        "es": "Lee la cuenta de AfterShip ahora y devuelve los contadores."
+      },
+      "timeout_seconds": 30,
+      "outputs": [
+        {
+          "key": "not_delivered",
+          "type": "number",
+          "label": {
+            "en": "Shipments not delivered",
+            "fr": "Envois non livrés",
+            "de": "Nicht zugestellte Sendungen",
+            "es": "Envíos sin entregar"
+          }
+        },
+        {
+          "key": "out_for_delivery",
+          "type": "number",
+          "label": {
+            "en": "Shipments out for delivery",
+            "fr": "Envois en livraison",
+            "de": "Sendungen in Zustellung",
+            "es": "Envíos en reparto"
+          }
+        },
+        {
+          "key": "available_for_pickup",
+          "type": "number",
+          "label": {
+            "en": "Shipments to pick up",
+            "fr": "Envois à retirer",
+            "de": "Abholbereite Sendungen",
+            "es": "Envíos para recoger"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "shipments",
+      "label": {
+        "en": "Shipments",
+        "fr": "Envois",
+        "de": "Sendungen",
+        "es": "Envíos"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Shipments on their way, the most urgent first, with live counters.",
+        "fr": "Envois en cours, les plus urgents d'abord, avec compteurs en direct.",
+        "de": "Laufende Sendungen, die dringendsten zuerst, mit Live-Zählern.",
+        "es": "Envíos en curso, los más urgentes primero, con contadores en directo."
+      },
+      "icon": "package",
+      "settings": [
+        {
+          "key": "show_delivered",
+          "type": "boolean",
+          "label": {
+            "en": "Show delivered shipments",
+            "fr": "Afficher les envois livrés",
+            "de": "Zugestellte Sendungen anzeigen",
+            "es": "Mostrar los envíos entregados"
+          },
+          "default": false
+        }
+      ],
+      "action_timeout_seconds": 30
     }
   ]
 }

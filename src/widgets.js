@@ -1,152 +1,197 @@
 // -----------------------------------------------------------------------------
-// Dashboard widgets (SDK v0.14+, Gladys 5.1+).
+// Dashboard widgets (manifest `widgets`, Gladys 5.1+).
 //
-// A widget puts the integration's own data on the Gladys dashboard without a
-// dedicated core widget. The manifest `widgets` field declares its identity
-// (key, label, icon, optional per-instance `settings`); at runtime the
-// integration returns a DECLARATIVE content — `text`, `value`, `gauge`,
-// `status`, `chart`, `card-list`, `image`, `button` — that the core renders
-// with its own theme, dark mode and translations. No HTML, no CSS.
-//
-// Each entry of WIDGETS is keyed by the widget `key` and exposes:
-//   - get(gladys, { settings, language, units, config }): the content,
-//     registered by index.js with `gladys.onWidgetGet(key, ...)`;
-//   - action(gladys, { actionKey, params, settings, config }) (optional): a
-//     tapped `button` carrying an `action`, registered with
-//     `gladys.onWidgetAction`.
-//
-// Check your contents in the tests with `validateWidgetContent` (exported by
-// the SDK, see test/widgets.test.js), or run with DEBUG=gladys-integration-sdk
-// to have the SDK log every violation of the vocabulary and the budget.
+// `shipments`: the shipments on their way, the most urgent first (out for
+// delivery, waiting at a pickup point, failed attempt...), with two live
+// counters and a refresh button. The content is declarative (core
+// vocabulary): the core renders it with its theme and picks the language of
+// every multi-language text.
 // -----------------------------------------------------------------------------
 
-import {
-  createLogger,
-  DEVICE_FEATURE_CATEGORIES,
-  DEVICE_TRANSPORTS,
-  WIDGET_COLORS,
-} from '@gladysassistant/integration-sdk';
-import { identifyDevice } from './devices/index.js';
-import { weatherStation } from './devices/weatherStation.js';
-import { plug } from './devices/plug.js';
-import { light } from './devices/light.js';
+import { createLogger } from '@gladysassistant/integration-sdk';
+import { account, FEATURE, statusFeatureKey } from './devices/account.js';
+import { errorMessage } from './tracker.js';
+import { DELIVERED, displayName, statusKeyOf, statusOf } from './trackings.js';
 
 const logger = createLogger({ name: 'widgets' });
 
 // Widget key, as declared in the manifest `widgets` field.
-export const DEMO_STATUS_WIDGET = 'demo_status';
+export const SHIPMENTS_WIDGET = 'shipments';
 
-// Keys of the `button` actions the demo_status content declares.
-const DEMO_STATUS_ACTIONS = { IDENTIFY_LIGHT: 'identify_light' };
+// Keys of the `button` actions the content declares.
+export const SHIPMENTS_ACTIONS = { REFRESH: 'refresh' };
 
-// How the plug transport reads in the status list.
-const TRANSPORT_STATUS = {
-  [DEVICE_TRANSPORTS.LOCAL]: { value: { en: 'Local', fr: 'Locale' }, color: WIDGET_COLORS.SUCCESS },
-  [DEVICE_TRANSPORTS.CLOUD]: { value: { en: 'Cloud', fr: 'Cloud' }, color: WIDGET_COLORS.INFO },
-  [DEVICE_TRANSPORTS.UNREACHABLE]: {
-    value: { en: 'Unreachable', fr: 'Injoignable' },
-    color: WIDGET_COLORS.DANGER,
+// A `list` card-list shows 8 rows at most.
+const MAX_ROWS = 8;
+
+// Display order: what needs the user's attention first.
+const PRIORITY = [
+  'out_for_delivery',
+  'available_for_pickup',
+  'attempt_fail',
+  'exception',
+  'in_transit',
+  'info_received',
+  'pending',
+  'expired',
+  'delivered',
+];
+
+const TEXT = {
+  noKey: {
+    en: 'Enter your AfterShip API key in the integration configuration.',
+    fr: "Saisissez votre clé d'API AfterShip dans la configuration de l'intégration.",
+    de: 'Geben Sie Ihren AfterShip-API-Schlüssel in der Konfiguration der Integration ein.',
+    es: 'Introduzca su clave de API de AfterShip en la configuración de la integración.',
   },
+  empty: {
+    en: 'No shipment on its way.',
+    fr: 'Aucun colis en route.',
+    de: 'Keine Sendung unterwegs.',
+    es: 'Ningún envío en camino.',
+  },
+  notDelivered: {
+    en: 'Not delivered',
+    fr: 'Non livrés',
+    de: 'Nicht zugestellt',
+    es: 'Sin entregar',
+  },
+  outForDelivery: {
+    en: 'Out for delivery',
+    fr: 'En livraison',
+    de: 'In Zustellung',
+    es: 'En reparto',
+  },
+  refresh: { en: 'Refresh', fr: 'Actualiser', de: 'Aktualisieren', es: 'Actualizar' },
+  refreshed: {
+    en: 'Shipments refreshed.',
+    fr: 'Envois actualisés.',
+    de: 'Sendungen aktualisiert.',
+    es: 'Envíos actualizados.',
+  },
+  track: {
+    en: 'Track the shipment',
+    fr: "Suivre l'envoi",
+    de: 'Sendung verfolgen',
+    es: 'Seguir el envío',
+  },
+  expected: { en: 'Expected', fr: 'Prévu', de: 'Erwartet', es: 'Previsto' },
 };
 
-// A live tile references a feature by its external_id: read it from the
-// discovery payload itself, so the widget and the device never disagree.
-function featureExternalId(gladys, config, blueprint, category) {
-  const device = blueprint.buildDevice(gladys, config);
-  return device.features.find((feature) => feature.category === category).external_id;
+const truncate = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+
+function isoDate(value) {
+  const time = Date.parse(value ?? '');
+  return Number.isNaN(time) ? undefined : new Date(time).toISOString();
 }
 
-function plugConnectionStatus(gladys, config) {
-  const { transport, degraded } = plug.transport(gladys, config);
-  const { value, color } = TRANSPORT_STATUS[transport];
-  if (degraded) {
-    return {
-      value: { en: `${value.en} (degraded mode)`, fr: `${value.fr} (mode dégradé)` },
-      color: WIDGET_COLORS.WARNING,
-    };
-  }
-  return { value, color };
+function sortShipments(trackings) {
+  const rank = (tracking) => PRIORITY.indexOf(statusKeyOf(tracking.tag));
+  const time = (tracking) =>
+    Date.parse(tracking.expected_delivery ?? tracking.checkpoint?.time ?? '') || Infinity;
+  return [...trackings].sort((a, b) => rank(a) - rank(b) || time(a) - time(b));
 }
+
+function cardOf(tracking) {
+  const status = statusOf(statusKeyOf(tracking.tag));
+  const courier = tracking.slug ? tracking.slug.toUpperCase() : null;
+  const subtitle = [courier, tracking.message].filter(Boolean).join(' · ');
+  // One text per language: only the "Expected" label differs.
+  const description = Object.fromEntries(
+    Object.entries(TEXT.expected).map(([lang, expected]) => [
+      lang,
+      truncate(
+        [
+          tracking.message,
+          tracking.checkpoint?.location,
+          tracking.expected_delivery ? `${expected}: ${tracking.expected_delivery}` : null,
+          tracking.tracking_number,
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        2000,
+      ),
+    ]),
+  );
+  const item = {
+    title: truncate(displayName(tracking), 60),
+    badge: { text: status.label, color: status.color },
+  };
+  if (subtitle) item.subtitle = truncate(subtitle, 60);
+  const date =
+    status.key === DELIVERED
+      ? isoDate(tracking.checkpoint?.time ?? tracking.updated_at)
+      : isoDate(tracking.expected_delivery ?? tracking.checkpoint?.time);
+  if (date) item.date = date;
+  item.description = description;
+  if (tracking.link?.startsWith('https://')) {
+    item.links = [{ url: tracking.link, label: TEXT.track }];
+  }
+  return item;
+}
+
+const refreshButton = {
+  type: 'button',
+  label: TEXT.refresh,
+  icon: 'refresh-cw',
+  style: 'secondary',
+  action: { key: SHIPMENTS_ACTIONS.REFRESH },
+};
 
 export const WIDGETS = {
-  [DEMO_STATUS_WIDGET]: {
-    // `settings` holds the per-instance values of the declared `settings`
-    // (none here); `language` and `units` are those of the user viewing the
-    // dashboard, for the values you format yourself. Multi-language objects
-    // (`{ en, fr }`) are picked by the core, like everywhere else.
-    async get(gladys, { config }) {
-      logger.debug(`onWidgetGet <- ${DEMO_STATUS_WIDGET}`);
+  [SHIPMENTS_WIDGET]: {
+    async get(gladys, { settings = {}, config, tracker }) {
+      logger.debug(`onWidgetGet <- ${SHIPMENTS_WIDGET}`);
+      if (!config.api_key) {
+        return { ttl_seconds: 300, components: [{ type: 'text', text: TEXT.noKey }] };
+      }
+      if (tracker.trackings === null) {
+        try {
+          await tracker.refresh(gladys, config);
+        } catch (err) {
+          logger.warn(`Widget refresh failed: ${err.message}`);
+          return {
+            ttl_seconds: 60,
+            components: [{ type: 'text', text: errorMessage(err) }, refreshButton],
+          };
+        }
+      }
+      const shown = sortShipments(
+        tracker.trackings.filter(
+          (tracking) => settings.show_delivered === true || statusKeyOf(tracking.tag) !== DELIVERED,
+        ),
+      ).slice(0, MAX_ROWS);
       return {
-        // Reload policy: the computed parts below only change with the
-        // config, and index.js nudges the widget on every (re)connection and
-        // config update (see refreshWidgets) — the TTL is just a safety net.
-        ttl_seconds: 300,
+        // Every refresh nudges the widget (index.js): the TTL is a safety net.
+        ttl_seconds: 900,
         components: [
-          // Device-bound tiles: LIVE, they follow the published states over
-          // the core's real-time path. No TTL, no nudge involved.
+          // Live tiles: they follow the published states, no nudge needed.
           {
             type: 'value',
-            label: { en: 'Temperature', fr: 'Température' },
-            icon: 'thermometer',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              weatherStation,
-              DEVICE_FEATURE_CATEGORIES.TEMPERATURE_SENSOR,
-            ),
+            label: TEXT.notDelivered,
+            icon: 'package',
+            device_feature: account.featureExternalId(gladys, FEATURE.NOT_DELIVERED),
           },
           {
             type: 'value',
-            label: { en: 'Office plug', fr: 'Prise du bureau' },
-            icon: 'zap',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              plug,
-              DEVICE_FEATURE_CATEGORIES.ENERGY_SENSOR,
-            ),
+            label: TEXT.outForDelivery,
+            icon: 'truck',
+            device_feature: account.featureExternalId(gladys, statusFeatureKey('out_for_delivery')),
           },
-          // Computed rows: what the integration knows that no device feature
-          // carries. Served from the core cache until the TTL or a nudge.
-          {
-            type: 'status',
-            items: [
-              {
-                label: { en: 'Plug connection', fr: 'Connexion de la prise' },
-                icon: 'wifi',
-                ...plugConnectionStatus(gladys, config),
-              },
-              {
-                label: { en: 'Observed location', fr: 'Position observée' },
-                icon: 'map-pin',
-                value: `${config.latitude.toFixed(2)}, ${config.longitude.toFixed(2)}`,
-                color: WIDGET_COLORS.NEUTRAL,
-              },
-            ],
-          },
-          // `params` are declared HERE and sent back as-is: the handler never
-          // receives user input (a dashboard can hang on a public wall).
-          {
-            type: 'button',
-            label: { en: 'Identify the light', fr: 'Identifier la lampe' },
-            icon: 'eye',
-            style: 'secondary',
-            action: {
-              key: DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT,
-              params: { device: light.deviceExternalId(gladys) },
-            },
-          },
+          shown.length > 0
+            ? { type: 'card-list', display: 'list', items: shown.map(cardOf) }
+            : { type: 'text', text: TEXT.empty },
+          refreshButton,
         ],
       };
     },
 
-    // Resolve an optional toast (string or multi-language object, ≤ 200
-    // characters). After a successful action the core drops the cached
-    // content and every open dashboard refetches it: no nudge needed.
-    async action(gladys, { actionKey, params, config }) {
-      logger.info(`onWidgetAction <- ${DEMO_STATUS_WIDGET}.${actionKey}`);
-      if (actionKey === DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT) {
-        return identifyDevice(gladys, params.device, config);
+    async action(gladys, { actionKey, config, tracker }) {
+      logger.info(`onWidgetAction <- ${SHIPMENTS_WIDGET}.${actionKey}`);
+      if (actionKey === SHIPMENTS_ACTIONS.REFRESH) {
+        if (!config.api_key) return TEXT.noKey;
+        await tracker.refresh(gladys, config);
+        return TEXT.refreshed;
       }
       // Throwing acks the action as failed: the message reaches the user.
       throw new Error(`Unknown widget action: ${actionKey}`);
@@ -155,12 +200,8 @@ export const WIDGETS = {
 };
 
 /**
- * Freshness nudge: ask the core to re-pull every widget NOW instead of
- * waiting for the content TTL. Call it when you KNOW a computed content
- * changed (here: the config, which drives the plug transport and the observed
- * location) — and after every (re)connection, since the nudges are
- * fire-and-forget: rate-limited core-side to 1 per 10 s per widget, dropped
- * silently while disconnected.
+ * Freshness nudge: ask the core to re-pull every widget now. Fire-and-forget,
+ * rate-limited core-side (1 per 10 s per widget), dropped while disconnected.
  */
 export function refreshWidgets(gladys) {
   for (const key of Object.keys(WIDGETS)) {

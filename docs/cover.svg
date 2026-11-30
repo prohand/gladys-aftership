@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="534" viewBox="0 0 800 534">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b1f3b"/>
+      <stop offset="1" stop-color="#2c2f5b"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="534" fill="url(#bg)"/>
+
+  <!-- Route: dashed trail from the origin dot to the destination pin -->
+  <path d="M 110 420 C 190 330, 250 470, 330 380 S 450 250, 560 300" fill="none" stroke="#ff7a3d" stroke-width="6" stroke-linecap="round" stroke-dasharray="4 18" opacity="0.9"/>
+  <circle cx="110" cy="420" r="14" fill="#ffffff"/>
+  <circle cx="110" cy="420" r="6" fill="#ff7a3d"/>
+
+  <!-- Parcel -->
+  <g transform="translate(210 120)">
+    <polygon points="110,0 220,50 110,100 0,50" fill="#ffb07a"/>
+    <polygon points="0,50 110,100 110,230 0,180" fill="#ff7a3d"/>
+    <polygon points="220,50 110,100 110,230 220,180" fill="#e85d1f"/>
+    <!-- Tape -->
+    <polygon points="55,25 165,75 165,95 55,45" fill="#fff3ea" opacity="0.85"/>
+    <polygon points="165,75 165,205 145,214 145,84" fill="#fff3ea" opacity="0.55"/>
+  </g>
+
+  <!-- Destination pin with a check mark -->
+  <g transform="translate(560 170)">
+    <path d="M 0 130 C -20 95, -55 70, -55 40 A 55 55 0 1 1 55 40 C 55 70, 20 95, 0 130 Z" fill="#ffffff"/>
+    <circle cx="0" cy="38" r="33" fill="#2ebd85"/>
+    <path d="M -15 38 L -4 50 L 17 26" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Title -->
+  <text x="400" y="80" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="64" font-weight="bold" fill="#ffffff">AfterShip</text>
+  <text x="400" y="490" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="26" fill="#c9cbe8">Parcel tracking for Gladys Assistant</text>
+</svg>
